@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>✨ Place-Value Princess — Multiplication Only</title>
+<style>
+  :root{
+    --pink:#ff6fb7;
+    --lav:#b388ff;
+    --bg:#fff6fb;
+    --ink:#2d2a32;
+    --card:#ffffff;
+    --good:#00c853;
+    --bad:#ff1744;
+    --shadow: 0 12px 35px rgba(179,136,255,.25);
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0; font-family: ui-rounded, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+    color:var(--ink);
+    background:
+      radial-gradient(1200px 800px at 80% -10%, #f0e8ff, transparent),
+      radial-gradient(800px 600px at 0% 100%, #ffe7f3, transparent),
+      var(--bg);
+  }
+  header{
+    display:flex; align-items:center; justify-content:space-between; gap:8px;
+    padding:14px 16px; position:sticky; top:0; z-index:5;
+    background: linear-gradient(90deg, var(--lav), var(--pink));
+    color:#fff; box-shadow: var(--shadow);
+  }
+  header h1{margin:0; font-size: clamp(18px, 3.8vw, 28px)}
+  .sub{opacity:.95; font-size:12px}
+  .controls .pill{
+    border:none; padding:10px 14px; border-radius:999px; cursor:pointer;
+    background:#ffe3f2; color:#7a2b59; font-weight:700; box-shadow:none; border:1px solid #ffd0ea;
+  }
+  .wrap{max-width:1100px; margin:24px auto 40px; padding:0 16px; display:grid; grid-template-columns: 1.15fr .85fr; gap:16px}
+  @media (max-width: 900px){ .wrap{grid-template-columns:1fr} }
+  .card{background:var(--card); border-radius:18px; padding:16px; box-shadow: var(--shadow)}
+  .center{text-align:center}
+  .status{display:flex; gap:12px; align-items:center; justify-content:center; flex-wrap:wrap}
+  .badge{padding:6px 10px; border-radius:999px; background:#f5ecff; color:#5a3ab8; border:1px solid #e5defe; font-weight:700}
+  .lives{font-size:22px}
+  .score{font-weight:900; color:#5a3ab8}
+  .prompt{font-weight:800; color:#6b3fb4; text-align:center; margin-top:4px}
+  .numberBox{display:flex; align-items:center; justify-content:center; gap:22px; flex-wrap:wrap; margin:10px 0 6px}
+  .numCard{
+    background:linear-gradient(180deg,#fff,#fff8ff); border:1px solid #f2e9ff; padding:14px 16px; border-radius:16px;
+    min-width: 290px; text-align:center;
+  }
+  .numLabel{font-size:13px; color:#8c52ff; font-weight:800; letter-spacing:.3px}
+  .num{font-size: clamp(28px,5vw,44px); font-weight:900; letter-spacing:2px}
+  .underline{position:relative}
+  .underline::after{content:""; position:absolute; left:0; right:0; bottom:-6px; height:6px; border-radius:6px; background:linear-gradient(90deg,var(--pink),var(--lav))}
+  .placeStrip{display:grid; grid-auto-flow:column; gap:6px; justify-content:center; align-items:end; margin:8px 0 2px}
+  .place{padding:6px 8px; border-radius:10px; font-size:11px; background:#faf6ff; border:1px dashed #e8ddff; color:#6f52b8}
+  .place.active{background:#ffe7f6; border-color:#ffc7e9; color:#b2186b; font-weight:800}
+  .choices{display:grid; grid-template-columns: repeat(2,minmax(160px,1fr)); gap:12px; margin-top:10px}
+  @media (max-width: 560px){ .choices{grid-template-columns:1fr} }
+  .choice{
+    padding:12px 14px; border-radius:14px; border:1px solid #efdefc; background:#fff; cursor:pointer;
+    font-weight:800; color:#5a3ab8; transition:.15s transform, .2s box-shadow;
+    box-shadow: 0 6px 18px rgba(100,40,200,.08);
+  }
+  .choice:hover{ transform: translateY(-2px); box-shadow: 0 8px 22px rgba(100,40,200,.12) }
+  .choice.good{background:#e9fff5; border-color:#c9f7e1; color:#057a3a}
+  .choice.bad{background:#ffeeee; border-color:#ffd0d0; color:#a3122a}
+  .row{display:flex; gap:10px; align-items:center; flex-wrap:wrap; justify-content:center}
+  .pill{
+    border:none; padding:10px 14px; border-radius:999px; cursor:pointer;
+    background:linear-gradient(90deg, var(--lav), var(--pink)); color:white; font-weight:800; letter-spacing:.2px;
+    box-shadow: 0 6px 18px rgba(179,136,255,.32);
+  }
+  .ghost{background:#f4eeff; color:#5a3ab8; box-shadow:none; border:1px solid #e1d8ff}
+  .hint{font-size:14px; padding:8px 10px; background:#f8f4ff; border-radius:10px; border:1px dashed #e5defe; color:#5a3ab8; display:none; max-width:760px; margin:8px auto 0}
+  .toast{position: fixed; left:50%; transform:translateX(-50%); bottom:20px; background:#2d2a32; color:white; padding:10px 14px; border-radius:12px; box-shadow:0 8px 20px rgba(0,0,0,.25); z-index:50; display:none}
+  canvas#confetti{position: fixed; inset:0; pointer-events:none; z-index:3}
+  .gameover{display:none; text-align:center}
+  .gameover h2{font-size: clamp(22px, 5vw, 36px); color:#a62b6a}
+</style>
+</head>
+<body>
+  <canvas id="confetti"></canvas>
+  <header>
+    <div>
+      <h1>🌸 Place‑Value Princess</h1>
+      <div class="sub">Multiplication only: how many times is LEFT compared to RIGHT?</div>
+    </div>
+    <div class="controls">
+      <button class="pill ghost" id="musicToggle">Play Music</button>
+      <button class="pill ghost" id="helpBtn">How to play</button>
+    </div>
+  </header>
+
+  <div class="wrap">
+    <section class="card">
+      <div class="center">
+        <div class="status">
+          <span class="badge">Score: <span class="score" id="score">0</span></span>
+          <span class="badge">Lives: <span class="lives" id="lives">💖💖💖</span></span>
+          <span class="badge">Mode: <span id="modeName">Same Number</span></span>
+        </div>
+
+        <div class="prompt" id="promptText">Choose the correct multiplication: LEFT is … × RIGHT</div>
+
+        <div class="numberBox">
+          <div class="numCard">
+            <div class="numLabel">LEFT</div>
+            <div class="num" id="numLeft">—</div>
+            <div class="placeStrip" id="stripLeft"></div>
+          </div>
+          <div class="numCard">
+            <div class="numLabel">RIGHT</div>
+            <div class="num" id="numRight">—</div>
+            <div class="placeStrip" id="stripRight"></div>
+          </div>
+        </div>
+
+        <div class="choices" id="choices"></div>
+
+        <div class="row" style="margin-top:8px">
+          <button class="pill" id="newQ">🎀 New</button>
+          <button class="pill ghost" id="hintBtn">Hint</button>
+        </div>
+
+        <div class="hint" id="hintBox"></div>
+      </div>
+    </section>
+
+    <section class="card gameover" id="gameover">
+      <h2>💔 Game Over 💔</h2>
+      <p>Your final score: <b id="finalScore">0</b></p>
+      <button class="pill" id="restart">Play Again</button>
+    </section>
+
+    <section class="card">
+      <h3 style="margin-top:0">Visual Aid: Place-Value Ladder</h3>
+      <div class="placeStrip" id="ladder">
+        <div class="place">Millions</div>
+        <div class="place">Hundred‑Thousands</div>
+        <div class="place">Ten‑Thousands</div>
+        <div class="place">Thousands</div>
+        <div class="place">Hundreds</div>
+        <div class="place">Tens</div>
+        <div class="place">Ones</div>
+      </div>
+      <p class="sub">Each step to the <b>left</b> is ×10.</p>
+    </section>
+  </div>
+
+  <div class="toast" id="toast">Nice!</div>
+
+<script>
+  const $ = s => document.querySelector(s);
+  const fmt = n => n.toLocaleString();
+  const PLACES = ["Ones","Tens","Hundreds","Thousands","Ten‑Thousands","Hundred‑Thousands","Millions"];
+  const POWS = { "Ones":0,"Tens":1,"Hundreds":2,"Thousands":3,"Ten‑Thousands":4,"Hundred‑Thousands":5,"Millions":6 };
+
+  let score = 0, lives = 3;
+  let current = { left:{digit:0, place:"Thousands", value:0, number:0}, right:{digit:0, place:"Hundreds", value:0, number:0} };
+  let musicOn = false, actx=null, master=null, musicTimer=null, beat=0;
+
+  function showToast(msg){
+    const t = $("#toast"); t.textContent = msg; t.style.display = "block";
+    clearTimeout(t._to); t._to = setTimeout(()=> t.style.display = "none", 1200);
+  }
+
+  /******** AUDIO ********/
+  function ensureAudio(){
+    if(actx) return;
+    actx = new (window.AudioContext || window.webkitAudioContext)();
+    master = actx.createGain(); master.gain.value = 0.8; master.connect(actx.destination);
+  }
+  function beep(freq=880, dur=0.15, type="sine", vol=0.3){
+    if(!actx) return;
+    const o = actx.createOscillator(); const g = actx.createGain();
+    o.type=type; o.frequency.value=freq; g.gain.value=vol; o.connect(g); g.connect(master);
+    o.start(); o.stop(actx.currentTime + dur);
+  }
+  function slide(f1,f2,dur=0.35,type="triangle",vol=0.25){
+    if(!actx) return;
+    const o=actx.createOscillator(), g=actx.createGain(); g.gain.value=vol;
+    o.type=type; o.frequency.setValueAtTime(f1, actx.currentTime);
+    o.frequency.linearRampToValueAtTime(f2, actx.currentTime + dur);
+    o.connect(g); g.connect(master); o.start(); o.stop(actx.currentTime + dur + 0.01);
+  }
+  function good(){ slide(440,880,0.25,"sawtooth",0.25); beep(1320,0.08,"square",0.2); }
+  function bad(){ slide(200,80,0.35,"sawtooth",0.35); }
+  function startMusic(){
+    ensureAudio(); if(musicOn) return; musicOn=true; $("#musicToggle").textContent="Pause Music";
+    const notes=[392,494,587,659]; musicTimer=setInterval(()=>{
+      if(!musicOn) return;
+      if(beat%4===0) kick(); else if(beat%2===0) snare();
+      const f=notes[beat%notes.length]; slide(f,f*1.03,0.18,"triangle",0.08); beat++;
+    },400);
+  }
+  function stopMusic(){ musicOn=false; $("#musicToggle").textContent="Play Music"; clearInterval(musicTimer); }
+  function toggleMusic(){ ensureAudio(); (musicOn?stopMusic:startMusic)(); }
+  function kick(){
+    const o=actx.createOscillator(), g=actx.createGain();
+    o.type="sine"; o.frequency.setValueAtTime(130, actx.currentTime);
+    o.frequency.exponentialRampToValueAtTime(40, actx.currentTime + .25);
+    g.gain.setValueAtTime(0.6, actx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, actx.currentTime + .25);
+    o.connect(g); g.connect(master); o.start(); o.stop(actx.currentTime + .26);
+  }
+  function snare(){
+    const len=actx.sampleRate*.08, buf=actx.createBuffer(1,len,actx.sampleRate);
+    const data=buf.getChannelData(0); for(let i=0;i<len;i++) data[i]=Math.random()*2-1;
+    const src=actx.createBufferSource(); src.buffer=buf;
+    const g=actx.createGain(); g.gain.value=.25; const hp=actx.createBiquadFilter(); hp.type="highpass"; hp.frequency.value=2000;
+    src.connect(hp); hp.connect(g); g.connect(master); src.start(); src.stop(actx.currentTime+.08);
+  }
+
+  /******** CONFETTI ********/
+  const cf = document.createElement('canvas'); cf.id="confetti"; document.body.appendChild(cf);
+  const cx = cf.getContext('2d'); let bits=[];
+  function blast(){
+    const W=cf.width=innerWidth, H=cf.height=innerHeight;
+    bits = Array.from({length: 130}, ()=>({
+      x: Math.random()*W, y:-10, vy: 2+Math.random()*3, vx:(Math.random()-.5)*2,
+      size:5+Math.random()*7, rot:Math.random()*Math.PI, vr:(Math.random()-.5)*.2,
+      hue:260+Math.random()*80
+    }));
+    let t=0; (function loop(){
+      cx.clearRect(0,0,W,H);
+      bits.forEach(b=>{
+        b.x+=b.vx; b.y+=b.vy; b.rot+=b.vr; b.vy+=.02;
+        cx.save(); cx.translate(b.x,b.y); cx.rotate(b.rot);
+        cx.fillStyle=`hsl(${b.hue},90%,70%)`; cx.fillRect(-b.size/2,-b.size/2,b.size,b.size/2);
+        cx.restore();
+      });
+      t++; if(t<180) requestAnimationFrame(loop);
+    })();
+  }
+
+  /******** HELPERS ********/
+  const ALL_MULT = ["equal","10 times as much","100 times as much","1000 times as much"];
+  function randomPlace(){ return PLACES[Math.floor(Math.random()*PLACES.length)]; }
+  function buildNumberWithDigitAt(place, d){
+    const arr=new Array(7).fill(0);
+    for(let i=0;i<7;i++) arr[i]=Math.floor(Math.random()*9);
+    arr[POWS[place]] = d;
+    let value=0; for(let i=0;i<7;i++) value += arr[i]*Math.pow(10,i);
+    return value;
+  }
+  function underlineDigitHTML(n, place){
+    const s = n.toLocaleString(); const p = POWS[place];
+    let out="", count=0;
+    for(let i=s.length-1;i>=0;i--){
+      const ch = s[i];
+      if(ch>='0' && ch<='9'){
+        if(count===p) out = `<span class="underline">${ch}</span>` + out;
+        else out = ch + out;
+        count++;
+      } else out = ch + out;
+    }
+    return out;
+  }
+  function renderStrip(sel, activePlace){
+    const box = document.querySelector(sel); box.innerHTML="";
+    PLACES.slice().reverse().forEach(name=>{
+      const div=document.createElement("div");
+      div.className="place"+(name===activePlace?" active":"");
+      div.textContent=name; box.appendChild(div);
+    });
+  }
+
+  /******** QUESTION ********/
+  function newQuestion(){
+    document.getElementById("hintBox").style.display="none";
+    // Ensure LEFT place power >= RIGHT place power (multiplication only)
+    let placeL = randomPlace(), placeR = randomPlace();
+    while(POWS[placeL] < POWS[placeR]){ placeL = randomPlace(); placeR = randomPlace(); }
+    const mode = Math.random()<0.5?0:1;
+    document.getElementById("modeName").textContent = mode===0? "Same Number" : "Two Numbers";
+    const d = 1 + Math.floor(Math.random()*9);
+    const powL = POWS[placeL], powR = POWS[placeR];
+    const valL = d * Math.pow(10, powL), valR = d * Math.pow(10, powR);
+    let numL, numR;
+    if(mode===0){
+      const base = buildNumberWithDigitAt(placeL, d);
+      const adjust = base - (Math.floor(base / Math.pow(10,powR)) % 10) * Math.pow(10,powR) + d * Math.pow(10,powR);
+      numL=adjust; numR=adjust;
+    } else {
+      numL = buildNumberWithDigitAt(placeL, d);
+      numR = buildNumberWithDigitAt(placeR, d);
+    }
+    current.left={digit:d, place:placeL, value:valL, number:numL};
+    current.right={digit:d, place:placeR, value:valR, number:numR};
+    document.getElementById("numLeft").innerHTML  = underlineDigitHTML(numL, placeL);
+    document.getElementById("numRight").innerHTML = underlineDigitHTML(numR, placeR);
+    renderStrip("#stripLeft", placeL); renderStrip("#stripRight", placeR);
+    buildChoices();
+  }
+
+  function relationText(){
+    const diff = POWS[current.left.place] - POWS[current.right.place];
+    if(diff===0) return "equal";
+    const k = Math.pow(10, diff);
+    return k>=1000 ? `${k.toLocaleString()} times as much` : `${k} times as much`;
+  }
+
+  function buildChoices(){
+    const correct = relationText();
+    const opts = new Set([correct]);
+    const pool = ALL_MULT.slice();
+    while(opts.size<4){
+      const p = pool[Math.floor(Math.random()*pool.length)];
+      opts.add(p);
+    }
+    const arr = Array.from(opts).sort(()=>Math.random()-0.5);
+    const box = document.getElementById("choices"); box.innerHTML="";
+    arr.forEach(text=>{
+      const b=document.createElement("button");
+      b.className="choice"; b.textContent=text;
+      b.onclick=()=>check(text);
+      box.appendChild(b);
+    });
+  }
+
+  function check(sel){
+    ensureAudio();
+    const correct = relationText();
+    const buttons=document.querySelectorAll(".choice");
+    buttons.forEach(btn=>{
+      btn.disabled=true;
+      if(btn.textContent===correct) btn.classList.add("good");
+      else if(btn.textContent===sel) btn.classList.add("bad");
+    });
+    if(sel===correct){
+      score++; document.getElementById("score").textContent=score;
+      showToast("Correct! ✨"); good(); blast(); setTimeout(newQuestion, 800);
+    } else {
+      lives--; document.getElementById("lives").textContent="💖".repeat(lives);
+      showToast("Try another! ❌"); bad();
+      if(lives<=0) gameOver();
+      else setTimeout(()=>{ buttons.forEach(btn=> btn.disabled=false); }, 300);
+    }
+  }
+
+  function gameOver(){
+    stopMusic();
+    document.getElementById("finalScore").textContent = score;
+    document.getElementById("gameover").style.display="block";
+    showToast("Game over!");
+  }
+
+  function showHint(){
+    const L=current.left, R=current.right;
+    const txt = `Left underlined digit = ${L.digit} in the ${L.place} place → value ${fmt(L.value)}.
+Right underlined digit = ${R.digit} in the ${R.place} place → value ${fmt(R.value)}.
+Because LEFT is the same place or to the left of RIGHT, LEFT is a ×10, ×100, or ×1000 multiple (or equal).`;
+    const box=document.getElementById("hintBox"); box.textContent=txt; box.style.display="block";
+    beep(740,0.12,"triangle",0.18);
+  }
+
+  document.getElementById("newQ").addEventListener("click", ()=>{ ensureAudio(); document.getElementById("gameover").style.display="none"; newQuestion(); });
+  document.getElementById("hintBtn").addEventListener("click", ()=>{ ensureAudio(); showHint(); });
+  document.getElementById("restart").addEventListener("click", ()=>{
+    ensureAudio(); score=0; lives=3;
+    document.getElementById("score").textContent=score; document.getElementById("lives").textContent="💖💖💖";
+    document.getElementById("gameover").style.display="none"; startMusic(); newQuestion();
+  });
+  document.getElementById("helpBtn").addEventListener("click", ()=>{
+    alert(`How to play (Multiplication only):
+• Look at the two underlined digits.
+• LEFT is always the same place or to the left of RIGHT.
+• Choose the correct statement: equal, 10×, 100×, or 1000×.
+• Correct = +1 point. Wrong = lose a heart. 3 hearts gone = Game Over.
+• Use the Hint to see each value.`);
+  });
+  document.getElementById("musicToggle").addEventListener("click", ()=> toggleMusic());
+
+  // Init
+  newQuestion();
+</script>
+</body>
+</html>
